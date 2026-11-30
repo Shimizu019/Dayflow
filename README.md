@@ -21,7 +21,7 @@ DayFlow brings daily planning, expense tracking, savings goals, and personal sch
 - **My Wallet:** Expense tracking for `Food & Drinks`, `Transport`, and `Others`. Amounts are stored as integer centavos (`₱1.00 = 100`). There are no income or wallet-balance features in the approved scope.
 - **Savings:** Each goal has an aggregate current amount and target amount. There is no contributions history.
 - **Tasks:** `All`, `Pending`, and `Completed` filters, with `High`, `Medium`, and `Low` priorities.
-- **Schedule:** One-time events only; recurring events are out of scope.
+- **Schedule:** One-time events plus a separate weekly class timetable (class, day, time, and room).
 - **Profile and Theme:** Local appearance preferences with preview and persistence. There is no logout flow.
 - **Backup and Restore:** Inactive until implemented and verified.
 
@@ -46,20 +46,21 @@ Capacitor packages use aligned 8.x versions. See `package.json` and `package-loc
 
 ## Data and architecture
 
-SQLite is the planned single source of truth for expenses, savings goals, tasks, schedule events, application preferences, and activity history. The approved schema contains six tables:
+SQLite is the single source of truth for expenses, savings goals, tasks, schedule events, weekly classes, application preferences, and activity history. The schema contains seven tables:
 
 - `expenses`
 - `savings_goals`
 - `tasks`
 - `schedule_activities`
+- `class_schedule` (weekly repeating classes)
 - `application_preferences`
 - `activity_log`
 
-Schema, initialization code, models, and repositories are in `src/database`. The application's data-layer repositories and SQLite schema are now implemented. `useDayflowStore` contains state management wiring to access those repositories. Persistent application records are stored in SQLite and may differ from the demo state shown in the UI. Frontend-to-SQLite integration continues beyond this Early Access release.
+Schema, initialization code, models, and repositories are in `src/database`. `useDayflowStore` loads records from SQLite and routes screen changes through those repositories. User profile name and theme preferences are stored locally; no account or cloud service is used.
 
-Zustand persistence is limited to lightweight interface state (selected schedule day and task/wallet filters). Persistent application records must not be copied into browser storage.
+Zustand persistence is limited to theme and lightweight interface state (selected schedule day and task/wallet filters). Application records and the profile name are stored in SQLite, not browser storage.
 
-There is no remote backend, cloud sync, or account system.
+There is no remote backend, cloud sync, or account system. The class timetable repeats by weekday; ordinary schedule events remain one-time entries.
 
 ## Design direction
 
@@ -68,7 +69,7 @@ The existing DayFlow UI and branding should be preserved during technical work:
 - Primary purple: `#6D42EF`; dark purple: `#6338E8`; deep purple: `#5028CE`.
 - Pale lavender background: `#F4F1FE`; primary text: `#191627`; secondary text: `#7B768F`.
 - Plus Jakarta Sans with Inter fallback; no external font CDN.
-- Seven client-side screens: Dashboard, My Wallet, Savings, Tasks, Schedule, Profile, and Theme.
+- Nine client-side screens: Dashboard, My Wallet, Savings, Tasks, Schedule, Class Timetable, Profile, Settings, and Theme.
 - White bottom navigation with a curved central notch, elevated center `+` action, and centered Add New modal.
 
 The font-family names are configured in CSS, but no local font files are currently present in the repository.
