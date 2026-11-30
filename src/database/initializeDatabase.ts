@@ -1,7 +1,7 @@
 import { CapacitorSQLite } from "@capacitor-community/sqlite";
 import { transaction } from "./connection";
 
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 const DB_NAME = "dayflow_db";
 
 const MIGRATION_SCHEMA = {
@@ -54,6 +54,22 @@ const MIGRATION_SCHEMA = {
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       )
+    `,
+    class_schedule: `
+      CREATE TABLE IF NOT EXISTS class_schedule (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        day_of_week INTEGER NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
+        start_time TEXT NOT NULL,
+        end_time TEXT NOT NULL,
+        room TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )
+    `,
+    class_schedule_index: `
+      CREATE INDEX IF NOT EXISTS idx_class_schedule_day_time
+      ON class_schedule(day_of_week, start_time)
     `,
     application_preferences: `
       CREATE TABLE IF NOT EXISTS application_preferences (
@@ -116,6 +132,13 @@ async function getDbVersion(): Promise<number> {
 
 async function runMigrations(fromVersion: number): Promise<void> {
   await ensureCurrentColumns(fromVersion);
+
+  if (fromVersion < 4) {
+    await transaction([
+      { query: MIGRATION_SCHEMA.tables.class_schedule, params: [] },
+      { query: MIGRATION_SCHEMA.tables.class_schedule_index, params: [] },
+    ]);
+  }
 
   await CapacitorSQLite.run({
     database: DB_NAME,
