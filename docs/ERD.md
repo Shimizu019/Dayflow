@@ -43,6 +43,16 @@ erDiagram
         created_at TEXT
         updated_at TEXT
     }
+    CLASS_SCHEDULE {
+        id INTEGER [PK, AUTOINCREMENT]
+        title TEXT NOT NULL
+        day_of_week INTEGER NOT NULL (0-6)
+        start_time TEXT NOT NULL
+        end_time TEXT NOT NULL
+        room TEXT
+        created_at TEXT
+        updated_at TEXT
+    }
     APPLICATION_PREFERENCES {
         key TEXT [PK]
         value TEXT NOT NULL
@@ -50,7 +60,7 @@ erDiagram
     }
     ACTIVITY_LOG {
         id INTEGER [PK, AUTOINCREMENT]
-        type TEXT NOT NULL (expense | savings | task)
+        type TEXT NOT NULL (expense | savings | task | schedule)
         title TEXT NOT NULL
         timestamp TEXT NOT NULL (ISO format)
         related_id INTEGER
@@ -88,17 +98,21 @@ APPLICATION_PREFERENCES }o--o{ ACTIVITY_LOG : logs
 
 **schedule_activities:**
 - Stores one-time scheduled activities only
-- No recurrence support (M3B scope)
 - date: YYYY-MM-DD
+
+**class_schedule:**
+- Stores weekly repeating classes separately from one-time schedule activities
+- `day_of_week`: Sunday = 0 through Saturday = 6
+- Stores class title, start and end time, and optional room
 
 **application_preferences:**
 - Key-value store for app settings
-- Keys: 'theme_color', 'font_family', 'notifications_enabled', 'app_version'
+- Keys include 'theme_mode', 'theme_color', 'font_family', 'profile_name', 'notifications_enabled', and 'app_version'
 - Values: TEXT
 
 **activity_log:**
 - Aggregated log of recent activities from all modules
-- type: 'expense' | 'savings' | 'task'
+- type: 'expense' | 'savings' | 'task' | 'schedule'
 - related_id: references id from source tables
 - activity_date: YYYY-MM-DD for retention/organization
 
@@ -137,16 +151,25 @@ erDiagram
         date TEXT (YYYY-MM-DD)
         -- No recurrence columns (M3B scope)
     }
+
+    CLASS_SCHEDULE {
+        id INTEGER PK AUTOINCREMENT
+        day_of_week INTEGER (0-6)
+        start_time TEXT
+        end_time TEXT
+        room TEXT
+        -- Repeats weekly, independent from schedule_activities
+    }
     
     APPLICATION_PREFERENCES {
         key TEXT PK
         value TEXT
-        -- Keys: theme_color, font_family, notifications_enabled, app_version
+        -- Keys include theme_mode, theme_color, font_family, profile_name
     }
     
     ACTIVITY_LOG {
         id INTEGER PK AUTOINCREMENT
-        type TEXT (expense | savings | task)
+        type TEXT (expense | savings | task | schedule)
         title TEXT NOT NULL
         timestamp ISO format
         related_id INTEGER
