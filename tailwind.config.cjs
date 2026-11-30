@@ -5,15 +5,15 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          50: '#F4F1FE',
-          100: '#EAE4FC',
-          200: '#D5C9FA',
-          300: '#B7A2F6',
-          400: '#9170F2',
-          500: '#6D42EF',
-          600: '#6338E8',
-          700: '#5028CE',
-          800: '#4222A8',
+          50: 'rgb(var(--color-brand-50) / <alpha-value>)',
+          100: 'rgb(var(--color-brand-100) / <alpha-value>)',
+          200: 'rgb(var(--color-brand-200) / <alpha-value>)',
+          300: 'rgb(var(--color-brand-300) / <alpha-value>)',
+          400: 'rgb(var(--color-brand-400) / <alpha-value>)',
+          500: 'rgb(var(--color-brand-500) / <alpha-value>)',
+          600: 'rgb(var(--color-brand-600) / <alpha-value>)',
+          700: 'rgb(var(--color-brand-700) / <alpha-value>)',
+          800: 'rgb(var(--color-brand-800) / <alpha-value>)',
         },
         ink: {
           900: '#191627',
@@ -23,7 +23,7 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+        sans: ['var(--font-sans)'],
       },
       boxShadow: {
         card: '0 6px 22px -4px rgba(99, 56, 232, 0.06), 0 2px 6px -1px rgba(25, 22, 39, 0.03)',
