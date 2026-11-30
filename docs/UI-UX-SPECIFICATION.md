@@ -96,7 +96,7 @@ Fonts must be locally available or use appropriate system fallbacks. Do not depe
 | Left Center | My Wallet |
 | Exact Center | Floating Plus (+) |
 | Right Center | Schedule |
-| Far Right | Profile / Settings |
+| Far Right | Settings |
 
 ### Visual Requirements
 - White navigation background.
@@ -271,6 +271,7 @@ Do not add a second floating plus button to the page.
 - Calendar icon.
 - Schedule title.
 - Month navigation control.
+- Link to the weekly Class Timetable.
 
 ### Weekly Calendar
 Display seven dates horizontally. Each date contains:
@@ -301,7 +302,12 @@ Display:
 - Start and end time.
 
 ### Recurrence Support
-Support one-time scheduled activities only. Do not add recurring events or recurrence rules.
+Schedule activities are one-time entries. Weekly classes use the separate Class Timetable and repeat on their selected weekday; do not add recurrence rules to schedule activities.
+
+### Class Timetable
+- Display weekday tabs and classes ordered by start time.
+- Each class shows its name, weekday, start and end time, and optional room.
+- Allow adding, editing, and removing a weekly class.
 ## 11. Screen 6 — Add New Modal
 
 ### IMPORTANT Positioning
@@ -349,19 +355,16 @@ The creation forms must follow the same visual styling as the application.
 
 ### Profile Presentation
 - Profile/avatar presentation.
-- Dayflow User label.
+- Editable profile name stored locally on the device.
 - Back navigation.
 
 Do not hardcode personal account information or add login functionality.
 
 ### Profile Menu
 Arrange these items as clean, full-width rows:
-1. Backup Data.
-2. Restore Data.
-3. App Settings.
-4. Theme.
-5. About Dayflow.
-6. Help & Support.
+1. Settings.
+2. About Dayflow.
+3. Help & Support.
 
 Each row contains:
 - Appropriate icon.
@@ -374,9 +377,23 @@ There must be no Logout button.
 
 ### Backup/Restore Note
 Actual backup and restore functionality must follow the approved local-data architecture.
+Backup and Restore remain disabled and marked as coming soon until implemented.
+
+## Additional Screen — Settings
+- Open from the Profile menu using the label “Settings”.
+- Provide a working link to theme and appearance options.
+- Show on-device storage information.
+- Show Backup and Restore as coming soon.
+
+## Additional Screen — Class Timetable
+- Open from the Schedule screen.
+- Display classes by weekday and order each day by start time.
+- Each class includes a name, weekday, start and end time, and optional room.
+- Classes repeat weekly and are stored separately from one-time schedule events.
+- Allow users to add, edit, and remove classes.
 ## 13. Additional Screen — Theme Customization
 
-The Theme feature is accessed through Profile.
+The Theme feature is accessed through Settings.
 
 ### Color Customization
 - Display available theme presets.
@@ -521,7 +538,7 @@ Only the user can authorize Git operations.
 Provide:
 - UI/UX specification documentation status.
 - Design tokens recorded.
-- Seven primary screens documented.
+- Nine primary screens documented, including Settings and the Class Timetable.
 - Theme customization documented.
 - Bottom navigation and floating plus button behavior documented.
 - Centered modal behavior documented.
