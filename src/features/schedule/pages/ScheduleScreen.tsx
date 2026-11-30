@@ -1,23 +1,21 @@
 import { useState } from 'react';
+import { Clock } from 'lucide-react';
 import { useDayflowStore } from '@/store/useDayflowStore';
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// Local date helpers — no UTC/toISOString parsing to avoid off-by-one day shifts.
+function formatLocalDateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function parseLocalDateKey(key: string): Date {
+  const [y, m, day] = key.split('-').map(Number);
+  return new Date(y, m - 1, day);
+}
 
 export default function ScheduleScreen() {
   const {
@@ -30,34 +28,39 @@ export default function ScheduleScreen() {
   } = useDayflowStore();
 
   const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
-  const todayDate = today.getDate();
-  const todayMonth = today.getMonth();
-  const todayYear = today.getFullYear();
+  const todayStr = formatLocalDateKey(today);
 
-  const [weekStart, setWeekStart] = useState(() => {
-    const d = new Date(todayYear, todayMonth, 1);
+  // Initialize selectedDate to today's local date (YYYY-MM-DD)
+  const [selectedDate, setSelectedDate] = useState(todayStr);
+
+  // Compute the 7-day week (Sun–Sat) containing selectedDate (local, no UTC)
+  const getWeekStart = (dateStr: string) => {
+    const d = parseLocalDateKey(dateStr);
     d.setDate(d.getDate() - d.getDay());
     return d;
-  });
+  };
+
+  const weekStart = getWeekStart(selectedDate);
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
-    return { day: DAYS[d.getDay()], date: d.getDate(), full: d.toISOString().split('T')[0] };
+    const d = new Date(
+      weekStart.getFullYear(),
+      weekStart.getMonth(),
+      weekStart.getDate() + i
+    );
+    return {
+      day: DAYS[d.getDay()],
+      date: d.getDate(),
+      full: formatLocalDateKey(d),
+    };
   });
 
-  const [selectedDate, setSelectedDate] = useState(todayDate);
-  const monthYear = `${MONTHS[weekStart.getMonth()]} ${weekStart.getFullYear()}`;
-
-  const selectedDateStr = weekDays.find((d) => d.date === selectedDate)?.full ?? todayStr;
-  const selectedDayName = DAY_NAMES[new Date(selectedDateStr).getDay()];
-
-  // Combine tasks and events for the selected date, sorted chronologically
+  // Combine tasks and events for the selected date
   const dayTasks = tasks
-    .filter((t) => t.dueDate === selectedDateStr)
+    .filter((t) => t.dueDate === selectedDate)
     .map((t) => ({ ...t, type: 'task' as const }));
   const dayEvents = scheduleEvents
-    .filter((e) => e.date === selectedDateStr)
+    .filter((e) => e.date === selectedDate)
     .map((e) => ({ ...e, type: 'event' as const }));
 
   const agendaItems = [...dayTasks, ...dayEvents].sort((a, b) => {
@@ -71,17 +74,20 @@ export default function ScheduleScreen() {
   );
 
   const goPrev = () =>
-    setWeekStart((d) => {
-      const n = new Date(d);
-      n.setDate(n.getDate() - 7);
-      return n;
+    setSelectedDate((prev) => {
+      const d = parseLocalDateKey(prev);
+      d.setDate(d.getDate() - 7);
+      return formatLocalDateKey(d);
     });
+
   const goNext = () =>
-    setWeekStart((d) => {
-      const n = new Date(d);
-      n.setDate(n.getDate() + 7);
-      return n;
+    setSelectedDate((prev) => {
+      const d = parseLocalDateKey(prev);
+      d.setDate(d.getDate() + 7);
+      return formatLocalDateKey(d);
     });
+
+  const goToday = () => setSelectedDate(todayStr);
 
   const handleDelete = async (id: number) => {
     await deleteEvent(id);
@@ -91,17 +97,30 @@ export default function ScheduleScreen() {
     await toggleTask(id);
   };
 
+  // Format selected day header: "Sunday, Nov 29" (local, no UTC)
+  const formatHeaderDate = (dateStr: string) => {
+    const d = parseLocalDateKey(dateStr);
+    return new Intl.DateTimeFormat('en-US', {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+    }).format(d);
+  };
+
+  const isToday = selectedDate === todayStr;
+  const headerDate = formatHeaderDate(selectedDate);
+
   return (
     <div className="flex-1 overflow-y-auto no-scrollbar relative flex flex-col px-5 pt-[env(safe-area-inset-top)] pb-[calc(96px+env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-[#ECE7FD] text-brand-600 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[#ECE7FD] text-[#6D42EF] dark:text-[#7E57F5] flex items-center justify-center">
             <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
               <rect x="3" y="4" width="18" height="17" rx="3" />
               <path strokeLinecap="round" d="M8 2v4M16 2v4M3 9h18" />
             </svg>
           </div>
-          <h1 className="text-[18px] font-extrabold text-ink-900">Schedule</h1>
+          <h1 className="text-[18px] font-extrabold text-[var(--color-text-primary)]">Schedule</h1>
         </div>
         <div className="flex items-center gap-2.5">
           <button
@@ -113,7 +132,11 @@ export default function ScheduleScreen() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
             </svg>
           </button>
-          <span className="text-[14px] font-bold text-ink-900 tabular-nums">{monthYear}</span>
+          <span className="text-[14px] font-bold text-[var(--color-text-primary)] tabular-nums">
+            {new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(
+              parseLocalDateKey(selectedDate)
+            )}
+          </span>
           <button
             onClick={goNext}
             className="p-1.5 rounded-xl text-ink-700 hover:bg-brand-100/60 transition-colors"
@@ -123,32 +146,41 @@ export default function ScheduleScreen() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
             </svg>
           </button>
+          {!isToday && (
+            <button
+              onClick={goToday}
+              className="text-[11px] font-bold text-[var(--color-primary)] bg-[var(--color-surface-soft)] px-2 py-1 rounded-[14px] hover:bg-brand-100/70 transition-colors"
+              aria-label="Today"
+            >
+              Today
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="bg-white rounded-[20px] border border-[#ECE8FA] p-3 mb-4">
+      <div className="bg-[var(--color-surface-card)] rounded-[20px] border border-[var(--color-border-subtle)] p-3 mb-4">
         <div className="grid grid-cols-7 gap-1">
           {weekDays.map((d) => {
-            const active = selectedDate === d.date;
+            const active = selectedDate === d.full;
             const hasItem = dayItemDates.has(d.full);
             return (
               <button
-                key={d.date}
-                onClick={() => setSelectedDate(d.date)}
-                className={`flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all ${
+                key={d.full}
+                onClick={() => setSelectedDate(d.full)}
+                className={`flex flex-col items-center justify-center py-2 px-1 rounded-[14px] transition-all ${
                   active
-                    ? 'bg-[#6D42EF] text-white'
-                    : 'text-ink-900 hover:bg-brand-100/70'
+                    ? 'bg-[var(--color-primary)] text-white'
+                    : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)]'
                 }`}
               >
-                <span className={`text-[11px] font-medium ${active ? 'text-white/90' : 'text-ink-500'}`}>
+                <span className={`text-[10px] font-medium ${active ? 'text-white/90' : 'text-[var(--color-text-secondary)]'}`}>
                   {d.day}
                 </span>
-                <span className={`text-[14px] font-extrabold mt-0.5 ${active ? 'text-white' : 'text-ink-900'}`}>
+                <span className={`text-[13px] font-extrabold mt-0.5 ${active ? 'text-white' : 'text-[var(--color-text-primary)]'}`}>
                   {d.date}
                 </span>
                 {hasItem && (
-                  <span className="w-1.5 h-1.5 mt-1 rounded-full bg-[#6D42EF] shrink-0" />
+                  <span className={`mt-1 w-1.5 h-1.5 rounded-full shrink-0 ${active ? 'bg-white' : 'bg-[#7E57F5]'}`} />
                 )}
               </button>
             );
@@ -157,17 +189,15 @@ export default function ScheduleScreen() {
       </div>
 
       <div className="mb-4">
-        <h2 className="text-[15px] font-bold text-ink-900">
-          {selectedDayName}, {selectedDateStr}
-        </h2>
+        <h2 className="text-[15px] font-bold text-[var(--color-text-primary)]">{headerDate}</h2>
         {agendaItems.length === 0 ? (
-          <div className="bg-white rounded-[20px] border border-[#ECE8FA] p-6 text-center mt-3">
-            <div className="w-12 h-12 rounded-full bg-[#ECE8FA] flex items-center justify-center mx-auto mb-3">
-              <svg className="w-6 h-6 text-[#A78BFA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M9 11h6m-3-6v6M12 3a9 9 0 100 18 9 9 0 000-18z" />
-              </svg>
+          <div className="flex items-center gap-2.5 rounded-[18px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] px-4 py-4 mt-3">
+            <div className="w-8 h-8 rounded-full bg-[var(--color-surface-soft)] text-[var(--color-primary)] flex items-center justify-center shrink-0">
+              <Clock className="w-4 h-4" />
             </div>
-            <h3 className="text-[15px] font-bold text-ink-900">No items scheduled for this day</h3>
+            <div>
+              <p className="text-[13px] font-bold text-[var(--color-text-primary)]">No events scheduled for this day</p>
+            </div>
           </div>
         ) : (
           <div className="relative mt-3">
@@ -184,22 +214,20 @@ export default function ScheduleScreen() {
                   <span
                     className="absolute left-[3px] top-2 w-5 h-5 -translate-x-1/2 rounded-full ring-2 ring-white shrink-0"
                     style={{
-                      backgroundColor: isTask ? '#6D42EF' : '#16A34A',
+                      backgroundColor: '#6D42EF',
                     }}
                   />
-                  <div className="bg-white rounded-[20px] border border-[#ECE8FA] p-4 flex items-start gap-3">
+                  <div className="bg-[var(--color-surface-card)] rounded-[20px] border border-[var(--color-border-subtle)] p-4 flex items-start gap-3">
                     <div className="mt-1 shrink-0">
-                      <div className={`text-[11px] font-bold tabular-nums ${isTask ? 'text-brand-600' : 'text-emerald-600'}`}>
-                        {time}
-                      </div>
+                      <div className="text-[11px] font-bold tabular-nums text-[var(--color-primary)]">{time}</div>
                       <div className="text-[10px] font-semibold uppercase tracking-wider mt-0.5 opacity-70">
                         {isTask ? 'Task' : 'Event'}
                       </div>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[14px] font-bold text-ink-900 leading-snug">{item.title}</div>
+                      <div className="text-[14px] font-bold text-[var(--color-text-primary)] leading-snug">{item.title}</div>
                       {location && (
-                        <div className="flex items-center gap-1.5 text-[12px] text-ink-500 mt-1">
+                        <div className="flex items-center gap-1.5 text-[12px] text-[var(--color-text-secondary)] mt-1">
                           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
                             <circle cx="12" cy="10" r="3" fill="currentColor" />
@@ -207,9 +235,9 @@ export default function ScheduleScreen() {
                           {location}
                         </div>
                       )}
-                      {description && <div className="text-[11px] leading-relaxed text-ink-500 mt-1">{description}</div>}
+                      {description && <div className="text-[11px] leading-relaxed text-[var(--color-text-secondary)] mt-1">{description}</div>}
                       {isTask && (
-                        <div className="flex items-center gap-1.5 text-[12px] text-ink-500 mt-1">
+                        <div className="flex items-center gap-1.5 text-[12px] text-[var(--color-text-secondary)] mt-1">
                           <span>
                             {item.completed ? 'Completed' : 'Pending'}
                           </span>
@@ -319,19 +347,19 @@ export default function ScheduleScreen() {
 
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-[15px] font-bold text-ink-900">Upcoming Events</h2>
+          <h2 className="text-[15px] font-bold text-[var(--color-text-primary)]">Upcoming Events</h2>
         </div>
         {scheduleEvents.length === 0 ? (
-          <div className="bg-white rounded-[20px] border border-[#ECE8FA] p-6 text-center mt-3">
-            <div className="w-12 h-12 rounded-full bg-[#ECE8FA] flex items-center justify-center mx-auto mb-3">
-              <svg className="w-6 h-6 text-[#A78BFA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className="bg-[var(--color-surface-card)] rounded-[20px] border border-[var(--color-border-subtle)] p-6 text-center mt-3">
+            <div className="w-12 h-12 rounded-full bg-[var(--color-surface-soft)] flex items-center justify-center mx-auto mb-3">
+              <svg className="w-6 h-6 text-[var(--color-primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="4" width="18" height="17" rx="3" />
                 <path strokeLinecap="round" d="M8 2v4M16 2v4M3 9h18" />
                 <rect x="7.5" y="12.5" width="3" height="3" rx="0.6" fill="currentColor" stroke="none" />
               </svg>
             </div>
-            <h3 className="text-[15px] font-bold text-ink-900">No upcoming events</h3>
-            <p className="text-[13px] text-ink-500 mt-1">
+            <h3 className="text-[15px] font-bold text-[var(--color-text-primary)]">No upcoming events</h3>
+            <p className="text-[13px] text-[var(--color-text-secondary)] mt-1">
               Tap the center + button to add a one-time event.
             </p>
           </div>
@@ -341,8 +369,8 @@ export default function ScheduleScreen() {
               .filter((e) => e.date >= todayStr)
               .sort((a, b) => a.date.localeCompare(b.date))
               .map((up) => (
-                <div key={up.id} className="bg-[#F2EFFC] rounded-[22px] p-4 flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-[#E3DCFA] text-brand-600 flex items-center justify-center shrink-0">
+                <div key={up.id} className="bg-[var(--color-surface-soft)] rounded-[22px] p-4 flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-[var(--color-surface-soft)] text-[var(--color-primary)] flex items-center justify-center shrink-0">
                     <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <rect x="3" y="4" width="18" height="17" rx="3" />
                       <path strokeLinecap="round" d="M8 2v4M16 2v4M3 9h18" />
@@ -350,9 +378,9 @@ export default function ScheduleScreen() {
                     </svg>
                   </div>
                   <div>
-                    <div className="text-[11px] font-bold text-brand-600">{up.date}</div>
-                    <div className="text-[14px] font-bold text-ink-900 mt-0.5">{up.title}</div>
-                    <div className="text-[12px] text-ink-500 mt-0.5">{up.time}</div>
+                    <div className="text-[11px] font-bold text-[var(--color-primary)]">{up.date}</div>
+                    <div className="text-[14px] font-bold text-[var(--color-text-primary)] mt-0.5">{up.title}</div>
+                    <div className="text-[12px] text-[var(--color-text-secondary)] mt-0.5">{up.time}</div>
                   </div>
                 </div>
               ))}
