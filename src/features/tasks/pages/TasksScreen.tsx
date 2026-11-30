@@ -1,6 +1,8 @@
 import { useDayflowStore, type TaskFilter } from '@/store/useDayflowStore';
 import { useState } from 'react';
 
+type TaskSortBy = 'priority' | 'dueDate' | 'title';
+
 function priorityBadge(priority: 'High' | 'Medium' | 'Low') {
   if (priority === 'High') {
     return (
@@ -34,6 +36,8 @@ export default function TasksScreen() {
   } = useDayflowStore();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<TaskSortBy>('priority');
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<{
     id: number;
     title: string;
@@ -48,6 +52,25 @@ export default function TasksScreen() {
   }).filter((t) =>
     t.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const priorityRank = { High: 0, Medium: 1, Low: 2 };
+  const sortedTasks = [...filteredTasks].sort((a, b) => {
+    if (sortBy === 'priority') {
+      return priorityRank[a.priority] - priorityRank[b.priority]
+        || a.dueDate.localeCompare(b.dueDate)
+        || (a.dueTime ?? '').localeCompare(b.dueTime ?? '');
+    }
+    if (sortBy === 'dueDate') {
+      return (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31')
+        || (a.dueTime ?? '').localeCompare(b.dueTime ?? '');
+    }
+    return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+  });
+  const sortOptions: { value: TaskSortBy; label: string }[] = [
+    { value: 'priority', label: 'Priority: High to Low' },
+    { value: 'dueDate', label: 'Due date' },
+    { value: 'title', label: 'Title: A to Z' },
+  ];
 
   const tabs: TaskFilter[] = ['All', 'Pending', 'Completed'];
 
@@ -75,15 +98,43 @@ export default function TasksScreen() {
               <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
             </svg>
           </button>
-          <button
-            onClick={() => {}}
-            className="p-1.5 rounded-xl hover:bg-brand-100/60 transition-colors"
-            aria-label="More options"
-          >
-            <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
-              <path d="M10 3a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM10 8.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM11.5 15.5a1.5 1.5 0 10-3 0 1.5 1.5 0 003 0z" />
-            </svg>
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setSortMenuOpen((open) => !open)}
+              className="p-1.5 rounded-xl hover:bg-brand-100/60 transition-colors"
+              aria-label="Task sort options"
+              aria-haspopup="menu"
+              aria-expanded={sortMenuOpen}
+            >
+              <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M10 3a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM10 8.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM11.5 15.5a1.5 1.5 0 10-3 0 1.5 1.5 0 003 0z" />
+              </svg>
+            </button>
+            {sortMenuOpen && (
+              <div role="menu" className="absolute right-0 top-full z-20 mt-2 w-52 rounded-2xl border border-[#ECE8FA] bg-white p-1.5 shadow-card">
+                <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-ink-500">Sort tasks</p>
+                {sortOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    role="menuitemradio"
+                    aria-checked={sortBy === option.value}
+                    onClick={() => {
+                      setSortBy(option.value);
+                      setSortMenuOpen(false);
+                    }}
+                    className={`w-full rounded-xl px-3 py-2.5 text-left text-[12px] font-semibold transition-colors ${
+                      sortBy === option.value ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-brand-50/70'
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      {option.label}
+                      {sortBy === option.value && <span aria-hidden="true">✓</span>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -105,7 +156,7 @@ export default function TasksScreen() {
       </div>
 
       <div className="space-y-3">
-        {filteredTasks.map((task) => {
+        {sortedTasks.map((task) => {
           const isEditing = editingTask?.id === task.id;
           return (
             <div
