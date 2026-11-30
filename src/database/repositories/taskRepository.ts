@@ -3,7 +3,7 @@ import { Task } from "../models";
 
 export async function getAllTasks(): Promise<Task[]> {
   const result: any = await executeQuery({
-    query: "SELECT id, title, description, due_date, due_time, priority, completed, created_at, updated_at FROM tasks ORDER BY priority DESC, due_date ASC, due_time ASC",
+    query: "SELECT id, title, description, due_date, due_time, priority, completed, created_at, updated_at FROM tasks ORDER BY CASE priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END ASC, due_date ASC, due_time ASC",
     params: [],
   });
   const r = result?.results;
