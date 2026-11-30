@@ -23,7 +23,7 @@ export default function RootLayout() {
             home: '/',
             wallet: '/wallet',
             schedule: '/schedule',
-            profile: '/profile',
+            profile: '/settings',
           };
           navigate(pathMap[tab]);
         }}
