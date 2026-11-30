@@ -4,29 +4,62 @@ import { useDayflowStore } from '@/store/useDayflowStore';
 import CenteredModal from '@/components/modals/CenteredModal';
 import router from './router';
 
+const brandPalettes: Record<string, Record<string, string>> = {
+  '#6D42EF': {
+    50: '#F4F1FE', 100: '#EAE4FC', 200: '#D5C9FA', 300: '#B7A2F6',
+    400: '#9170F2', 500: '#6D42EF', 600: '#6338E8', 700: '#5028CE', 800: '#4222A8',
+  },
+  '#6366F1': {
+    50: '#EEF2FF', 100: '#E0E7FF', 200: '#C7D2FE', 300: '#A5B4FC',
+    400: '#818CF8', 500: '#6366F1', 600: '#4F46E5', 700: '#4338CA', 800: '#3730A3',
+  },
+  '#A855F7': {
+    50: '#FAF5FF', 100: '#F3E8FF', 200: '#E9D5FF', 300: '#D8B4FE',
+    400: '#C084FC', 500: '#A855F7', 600: '#9333EA', 700: '#7E22CE', 800: '#6B21A8',
+  },
+  '#10B981': {
+    50: '#ECFDF5', 100: '#D1FAE5', 200: '#A7F3D0', 300: '#6EE7B7',
+    400: '#34D399', 500: '#10B981', 600: '#059669', 700: '#047857', 800: '#065F46',
+  },
+};
+
+const toRgbChannels = (hex: string) => {
+  const value = hex.replace('#', '');
+  const red = Number.parseInt(value.slice(0, 2), 16);
+  const green = Number.parseInt(value.slice(2, 4), 16);
+  const blue = Number.parseInt(value.slice(4, 6), 16);
+  return `${red} ${green} ${blue}`;
+};
+
 const App: React.FC = () => {
   const theme = useDayflowStore((state) => state.theme);
   const loadFromDatabase = useDayflowStore((state) => state.loadFromDatabase);
   const showToast = useDayflowStore((state) => state.showToast);
 
   useEffect(() => {
-    if (theme.mode === 'dark') {
-      document.documentElement.classList.add('dark');
-      document.documentElement.setAttribute('data-mode', 'dark');
-      document.documentElement.style.colorScheme = 'dark';
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.removeAttribute('data-mode');
-      document.documentElement.style.colorScheme = 'light';
-    }
-    document.documentElement.style.setProperty('--app-background', theme.mode === 'dark' ? '#11101A' : '#F8F7FC');
-    document.documentElement.style.setProperty('--surface-background', theme.mode === 'dark' ? '#1D1A29' : '#FFFFFF');
-    document.documentElement.style.setProperty('--app-text', theme.mode === 'dark' ? '#F4F1FE' : '#191627');
-    document.documentElement.style.setProperty('--app-muted', theme.mode === 'dark' ? '#B7B1C9' : '#7B768F');
-    document.documentElement.style.setProperty('--app-border', theme.mode === 'dark' ? '#373247' : '#ECE8FA');
-    document.documentElement.style.setProperty('--app-soft-surface', theme.mode === 'dark' ? '#292538' : '#F4F1FE');
-    document.documentElement.style.setProperty('--app-soft-border', theme.mode === 'dark' ? '#39334D' : '#EAE4FC');
-  }, [theme.mode]);
+    const root = document.documentElement;
+    const isDark = theme.mode === 'dark';
+    root.classList.toggle('dark', isDark);
+    root.setAttribute('data-mode', theme.mode);
+    root.style.colorScheme = theme.mode;
+    root.style.setProperty('--app-background', isDark ? '#11101A' : '#F8F7FC');
+    root.style.setProperty('--surface-background', isDark ? '#1D1A29' : '#FFFFFF');
+    root.style.setProperty('--app-text', isDark ? '#F4F1FE' : '#191627');
+    root.style.setProperty('--app-muted', isDark ? '#B7B1C9' : '#7B768F');
+    root.style.setProperty('--app-border', isDark ? '#373247' : '#ECE8FA');
+    root.style.setProperty('--app-soft-surface', isDark ? '#292538' : '#F4F1FE');
+    root.style.setProperty('--app-soft-border', isDark ? '#39334D' : '#EAE4FC');
+
+    const palette = brandPalettes[theme.primaryColor] ?? brandPalettes['#6D42EF'];
+    Object.entries(palette).forEach(([shade, color]) => {
+      root.style.setProperty(`--color-brand-${shade}`, toRgbChannels(color));
+    });
+
+    const fontStack = theme.fontFamily === 'System Font'
+      ? 'system-ui, sans-serif'
+      : `'${theme.fontFamily}', 'Inter', sans-serif`;
+    root.style.setProperty('--font-sans', fontStack);
+  }, [theme.mode, theme.primaryColor, theme.fontFamily]);
 
   useEffect(() => {
     let mounted = true;
