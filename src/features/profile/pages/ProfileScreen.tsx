@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BenjuAvatar } from '@/components/ui/BrandAssets';
-import { Archive, RotateCcw, Settings2, Palette, Info, CircleHelp, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Info, Pencil, Settings2, X, CircleHelp } from 'lucide-react';
+import { useDayflowStore } from '@/store/useDayflowStore';
 
 interface MenuItem {
   label: string;
@@ -12,31 +14,16 @@ interface MenuItem {
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
+  const profileName = useDayflowStore((state) => state.profileName);
+  const setProfileName = useDayflowStore((state) => state.setProfileName);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(profileName);
 
   const menuItems: MenuItem[] = [
     {
-      label: 'Backup Data',
-      action: () => {},
-      icon: <Archive className="w-[18px] h-[18px]" strokeWidth={1.9} />,
-      disabled: true,
-      soon: true,
-    },
-    {
-      label: 'Restore Data',
-      action: () => {},
-      icon: <RotateCcw className="w-[18px] h-[18px]" strokeWidth={1.9} />,
-      disabled: true,
-      soon: true,
-    },
-    {
-      label: 'App Settings',
-      action: () => {},
+      label: 'Settings',
+      action: () => navigate('/settings'),
       icon: <Settings2 className="w-[18px] h-[18px]" strokeWidth={1.9} />,
-    },
-    {
-      label: 'Theme',
-      action: () => navigate('/theme'),
-      icon: <Palette className="w-[18px] h-[18px]" strokeWidth={1.9} />,
     },
     {
       label: 'About Dayflow',
@@ -52,12 +39,67 @@ export default function ProfileScreen() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative flex flex-col justify-between bg-[#F8F7FC] px-5 pt-3 pb-[calc(112px+env(safe-area-inset-bottom))]">
+      <header className="grid grid-cols-[44px_1fr_44px] items-center mb-4">
+        <button
+          onClick={() => navigate('/settings')}
+          className="w-10 h-10 -ml-1 rounded-xl text-ink-900 hover:bg-brand-100/60 transition-colors flex items-center justify-center"
+          aria-label="Back to settings"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <h1 className="text-[18px] font-extrabold text-ink-900 text-center">Profile</h1>
+        <span aria-hidden="true" />
+      </header>
       <div>
         <div className="flex flex-col items-center text-center mb-6">
           <div className="p-1 rounded-full bg-white shadow-card ring-1 ring-[#EAE4FC] mb-2.5">
             <BenjuAvatar className="w-[72px] h-[72px]" />
           </div>
-          <h1 className="text-[17px] font-extrabold leading-tight text-ink-900">Benju Guzman</h1>
+          {isEditingName ? (
+            <form
+              className="w-full max-w-[280px]"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                if (await setProfileName(nameDraft)) setIsEditingName(false);
+              }}
+            >
+              <label htmlFor="profile-name" className="sr-only">Profile name</label>
+              <input
+                id="profile-name"
+                value={nameDraft}
+                maxLength={40}
+                onChange={(event) => setNameDraft(event.target.value)}
+                className="w-full rounded-xl border border-[#EAE4FC] bg-white px-3 py-2 text-center text-[15px] font-bold text-ink-900 outline-none focus:ring-2 focus:ring-brand-500"
+                autoFocus
+              />
+              <div className="mt-2 flex justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setNameDraft(profileName); setIsEditingName(false); }}
+                  className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-semibold text-ink-500 hover:bg-brand-50"
+                >
+                  <X className="h-3.5 w-3.5" /> Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-brand-700"
+                >
+                  <Check className="h-3.5 w-3.5" /> Save name
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex items-center gap-2">
+              <h1 className="text-[17px] font-extrabold leading-tight text-ink-900">{profileName}</h1>
+              <button
+                onClick={() => { setNameDraft(profileName); setIsEditingName(true); }}
+                className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50"
+                aria-label="Edit profile name"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
           <p className="text-[11px] font-medium text-ink-500 mt-1">Local Device Storage · Offline Mode</p>
         </div>
 
