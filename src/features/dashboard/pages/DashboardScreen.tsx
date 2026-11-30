@@ -25,11 +25,15 @@ export default function DashboardScreen() {
   return (
     <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative flex flex-col px-4 pt-2 pb-[calc(112px+env(safe-area-inset-bottom))]">
       <header className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <img src={appLogo} alt="" className="w-[52px] h-[52px] rounded-[14px] object-cover" />
-          <div>
-            <div className="text-[16px] leading-tight font-extrabold tracking-tight text-ink-900">Dayflow</div>
-            <div className="text-[9px] leading-tight text-ink-500 font-medium">Plan · Track · Achieve</div>
+        <div className="flex items-center gap-3">
+          <img
+            src={appLogo}
+            alt="Dayflow logo"
+            className="block w-[44px] h-[44px] shrink-0 rounded-lg object-cover"
+          />
+          <div className="flex flex-col leading-none">
+            <h2 className="text-[17px] font-bold text-ink-900">Dayflow</h2>
+            <p className="text-[9px] text-ink-500 mt-0.5">Plan · Track · Achieve</p>
           </div>
         </div>
         <div className="inline-flex items-center gap-1.5 rounded-full bg-[#E7F8EE] px-2.5 py-1 text-[10px] font-bold text-[#16864B]">
