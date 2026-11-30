@@ -70,14 +70,14 @@ export default function WalletScreen() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative flex flex-col px-3 pt-2 pb-[calc(112px+env(safe-area-inset-bottom))]">
-      <header className="mb-4 min-h-[32px] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-        <button onClick={() => navigate('/')} className="p-1.5 -ml-1.5 rounded-xl text-ink-900 hover:bg-brand-100/60 shrink-0" aria-label="Back home">
-          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
-        </button>
-        <h1 className="text-[16px] font-bold text-ink-900 whitespace-nowrap">My Wallet</h1>
+      <header className="mb-4 min-h-[40px] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <div className="flex min-w-0 items-center">
+          <button onClick={() => navigate('/')} className="-ml-0.5 flex h-10 w-7 shrink-0 items-center justify-center rounded-xl text-ink-900 hover:bg-brand-100/60" aria-label="Back home">
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+          </button>
+          <h1 className="ml-0.5 truncate whitespace-nowrap text-[15px] font-bold text-ink-900">My Wallet</h1>
         </div>
-        <label className="px-2.5 py-1.5 rounded-xl bg-brand-50 text-brand-600 text-[10px] font-semibold flex items-center gap-1 shrink-0">
+        <label className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] px-3.5 py-1.5 text-[10px] font-semibold text-[var(--color-text-primary)]">
           <span className="sr-only">Filter wallet period</span>
           <select value={selectedRange} onChange={(event) => changeRange(event.target.value)} className="max-w-[105px] appearance-none bg-transparent text-brand-600 outline-none" aria-label="Filter wallet period">
             {monthOptions.map((month) => <option key={month.value} value={month.value}>{month.label}</option>)}
@@ -87,7 +87,7 @@ export default function WalletScreen() {
         </label>
       </header>
 
-      <section className="wallet-summary-card relative overflow-hidden rounded-[20px] border border-white/20 p-4 mb-4 text-white shadow-hero">
+      <section className="wallet-summary-card relative overflow-hidden rounded-[20px] border border-white/20 p-4 mb-4 text-white ">
         <div className="relative z-[1] flex items-start justify-between border-b border-white/20 pb-3 mb-3">
           <div><div className="text-[11px] font-medium text-white/75">Total Expenses</div><div className="text-[23px] leading-tight font-extrabold tracking-tight text-white tabular-nums mt-1">{formatPesoFromCentavos(total, true)}</div></div>
           {total > 0 && <span className="px-2.5 py-1 rounded-lg bg-white/20 text-white/90 text-[9px] font-semibold">Tap category</span>}
