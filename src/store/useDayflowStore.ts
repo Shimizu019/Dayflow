@@ -15,8 +15,11 @@ import {
 import {
   getAllScheduleActivities, createScheduleActivity, updateScheduleActivity, deleteScheduleActivity,
 } from '@/database/repositories/scheduleRepository';
+import {
+  getAllClasses, createClass, updateClass, deleteClass,
+} from '@/database/repositories/classScheduleRepository';
 import { getRecentActivities, recordActivity } from '@/database/repositories/activityLogRepository';
-import { savePreference } from '@/database/repositories/preferenceRepository';
+import { getPreference, savePreference } from '@/database/repositories/preferenceRepository';
 
 export type Tab = 'home' | 'wallet' | 'savings' | 'tasks' | 'schedule' | 'profile';
 export type TaskFilter = 'All' | 'Pending' | 'Completed';
@@ -63,6 +66,16 @@ export interface ScheduleEvent {
   createdAt: string;
 }
 
+export interface ClassScheduleItem {
+  id: number;
+  title: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  room: string;
+  createdAt: string;
+}
+
 export interface ActivityLogEntry {
   id: number;
   type: ActivityType;
@@ -79,6 +92,9 @@ export interface ThemePrefs {
 
 const nowISO = () => new Date().toISOString();
 
+const compareClasses = (a: ClassScheduleItem, b: ClassScheduleItem) =>
+  a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime);
+
 const makeLogEntry = (type: ActivityType, title: string, subtitle: string): ActivityLogEntry => ({
   id: Date.now(),
   type,
@@ -92,8 +108,10 @@ interface DayflowState {
   savingsGoals: SavingsGoal[];
   tasks: TaskItem[];
   scheduleEvents: ScheduleEvent[];
+  classSchedule: ClassScheduleItem[];
   activityLog: ActivityLogEntry[];
   theme: ThemePrefs;
+  profileName: string;
 
   currentScreen: Tab;
   taskFilter: TaskFilter;
@@ -133,6 +151,11 @@ interface DayflowState {
   updateEvent: (id: number, updates: Partial<ScheduleEvent>) => Promise<boolean>;
   deleteEvent: (id: number) => Promise<boolean>;
 
+  addClass: (title: string, dayOfWeek: number, startTime: string, endTime: string, room: string) => Promise<boolean>;
+  updateClass: (id: number, updates: Partial<Omit<ClassScheduleItem, 'id' | 'createdAt'>>) => Promise<boolean>;
+  deleteClass: (id: number) => Promise<boolean>;
+  setProfileName: (name: string) => Promise<boolean>;
+
   logActivity: (type: ActivityType, title: string, subtitle: string) => Promise<void>;
 
   applyTheme: (mode: 'light' | 'dark', primaryColor?: string, fontFamily?: string) => Promise<void>;
@@ -162,8 +185,10 @@ export const useDayflowStore = create<DayflowState>()(persist((set, get) => ({
   savingsGoals: [],
   tasks: [],
   scheduleEvents: [],
+  classSchedule: [],
   activityLog: [],
   theme: { mode: 'light', primaryColor: '#6D42EF', fontFamily: 'Plus Jakarta Sans' },
+  profileName: 'Benju Guzman',
 
   currentScreen: 'home',
   taskFilter: 'All',
@@ -213,11 +238,13 @@ export const useDayflowStore = create<DayflowState>()(persist((set, get) => ({
         await initializeSQLite();
         await initializeDatabase();
 
-        const [expenses, savings, tasks, events] = await Promise.all([
+        const [expenses, savings, tasks, events, classes, profileNamePreference] = await Promise.all([
           getAllExpenses(),
           getAllSavingsGoals(),
           getAllTasks(),
           getAllScheduleActivities(),
+          getAllClasses(),
+          getPreference('profile_name'),
         ]);
         const activities = await getRecentActivities(50);
 
@@ -260,6 +287,16 @@ export const useDayflowStore = create<DayflowState>()(persist((set, get) => ({
           createdAt: ev.created_at,
         }));
 
+        const classItems: ClassScheduleItem[] = classes.map((item) => ({
+          id: item.id,
+          title: item.title,
+          dayOfWeek: item.day_of_week,
+          startTime: item.start_time,
+          endTime: item.end_time,
+          room: item.room ?? '',
+          createdAt: item.created_at,
+        }));
+
         const totalExpenses = expenseItems.reduce((sum, e) => sum + e.amountCentavos, 0);
         const totalSavings = goalItems.reduce((sum, g) => sum + g.currentCentavos, 0);
         const completedTasks = taskItems.filter((t) => t.completed).length;
@@ -276,7 +313,9 @@ export const useDayflowStore = create<DayflowState>()(persist((set, get) => ({
           savingsGoals: goalItems,
           tasks: taskItems,
           scheduleEvents: eventItems,
+          classSchedule: classItems,
           activityLog: activityItems,
+          profileName: profileNamePreference?.value ?? get().profileName,
           totalExpenses,
           totalSavings,
           completedTasks,
@@ -754,6 +793,120 @@ export const useDayflowStore = create<DayflowState>()(persist((set, get) => ({
     }
   },
 
+  addClass: async (title, dayOfWeek, startTime, endTime, room) => {
+    const normalizedTitle = title.trim();
+    const normalizedRoom = room.trim();
+    if (!normalizedTitle || !Number.isInteger(dayOfWeek) || dayOfWeek < 0 || dayOfWeek > 6
+      || !/^\d{2}:\d{2}$/.test(startTime) || !/^\d{2}:\d{2}$/.test(endTime) || endTime <= startTime) {
+      get().showToast('Enter a class name, day, and valid start and end times.');
+      return false;
+    }
+
+    try {
+      await get().loadFromDatabase();
+      const created = await createClass({
+        title: normalizedTitle,
+        day_of_week: dayOfWeek,
+        start_time: startTime,
+        end_time: endTime,
+        room: normalizedRoom || undefined,
+      });
+      const item: ClassScheduleItem = {
+        id: created.id,
+        title: created.title,
+        dayOfWeek: created.day_of_week,
+        startTime: created.start_time,
+        endTime: created.end_time,
+        room: created.room ?? '',
+        createdAt: created.created_at,
+      };
+      set((state) => ({ classSchedule: [...state.classSchedule, item].sort(compareClasses) }));
+      get().showToast('Class added to your weekly timetable');
+      return true;
+    } catch (error) {
+      console.error('Failed to add class:', error);
+      get().showToast('Unable to save class. Please try again.');
+      return false;
+    }
+  },
+
+  updateClass: async (id, updates) => {
+    const existing = get().classSchedule.find((item) => item.id === id);
+    if (!existing) return false;
+
+    const next: ClassScheduleItem = {
+      ...existing,
+      ...updates,
+      title: updates.title ?? existing.title,
+      dayOfWeek: updates.dayOfWeek ?? existing.dayOfWeek,
+      startTime: updates.startTime ?? existing.startTime,
+      endTime: updates.endTime ?? existing.endTime,
+      room: updates.room ?? existing.room,
+    };
+    if (!next.title.trim() || !Number.isInteger(next.dayOfWeek) || next.dayOfWeek < 0 || next.dayOfWeek > 6
+      || !/^\d{2}:\d{2}$/.test(next.startTime) || !/^\d{2}:\d{2}$/.test(next.endTime) || next.endTime <= next.startTime) {
+      get().showToast('Enter a class name, day, and valid start and end times.');
+      return false;
+    }
+
+    try {
+      await get().loadFromDatabase();
+      const updated = await updateClass(id, {
+        title: updates.title?.trim(),
+        day_of_week: updates.dayOfWeek,
+        start_time: updates.startTime,
+        end_time: updates.endTime,
+        room: updates.room?.trim(),
+      });
+      if (!updated) throw new Error('Class update did not affect a record');
+      set((state) => ({
+        classSchedule: state.classSchedule
+          .map((item) => item.id === id ? { ...item, ...updates, title: next.title.trim(), room: next.room.trim() } : item)
+          .sort(compareClasses),
+      }));
+      get().showToast('Class updated');
+      return true;
+    } catch (error) {
+      console.error('Failed to update class:', error);
+      get().showToast('Unable to update class. Please try again.');
+      return false;
+    }
+  },
+
+  deleteClass: async (id) => {
+    if (!get().classSchedule.some((item) => item.id === id)) return false;
+    try {
+      await get().loadFromDatabase();
+      if (!await deleteClass(id)) throw new Error('Class delete did not affect a record');
+      set((state) => ({ classSchedule: state.classSchedule.filter((item) => item.id !== id) }));
+      get().showToast('Class removed from your timetable');
+      return true;
+    } catch (error) {
+      console.error('Failed to delete class:', error);
+      get().showToast('Unable to delete class. Please try again.');
+      return false;
+    }
+  },
+
+  setProfileName: async (name) => {
+    const normalizedName = name.trim();
+    if (!normalizedName || normalizedName.length > 40) {
+      get().showToast('Enter a name with 1 to 40 characters.');
+      return false;
+    }
+    try {
+      await get().loadFromDatabase();
+      if (!await savePreference('profile_name', normalizedName)) throw new Error('Profile preference was not saved');
+      set({ profileName: normalizedName });
+      get().showToast('Profile name saved');
+      return true;
+    } catch (error) {
+      console.error('Failed to save profile name:', error);
+      get().showToast('Unable to save profile name. Please try again.');
+      return false;
+    }
+  },
+
   // Activity log
   logActivity: async (type, title, subtitle) => {
     try {
@@ -794,18 +947,6 @@ export const useDayflowStore = create<DayflowState>()(persist((set, get) => ({
         fontFamily: fontFamily ?? state.theme.fontFamily,
       },
     }));
-    const root = document.documentElement;
-    if (mode === 'dark') {
-      root.setAttribute('data-mode', 'dark');
-    } else {
-      root.removeAttribute('data-mode');
-    }
-    if (primaryColor) {
-      root.style.setProperty('--color-brand-500', primaryColor);
-    }
-    if (fontFamily) {
-      root.style.setProperty('--font-sans', `'${fontFamily}', 'Inter', sans-serif`);
-    }
     try {
       await savePreference('theme_mode', mode);
       if (primaryColor) await savePreference('theme_color', primaryColor);
@@ -818,10 +959,6 @@ export const useDayflowStore = create<DayflowState>()(persist((set, get) => ({
 
   resetTheme: async () => {
     set({ theme: { mode: 'light', primaryColor: '#6D42EF', fontFamily: 'Plus Jakarta Sans' } });
-    const root = document.documentElement;
-    root.removeAttribute('data-mode');
-    root.style.removeProperty('--color-brand-500');
-    root.style.removeProperty('--font-sans');
     try {
       await savePreference('theme_mode', 'light');
       await savePreference('theme_color', '#6D42EF');
