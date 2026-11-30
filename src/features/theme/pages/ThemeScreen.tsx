@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { useDayflowStore } from '@/store/useDayflowStore';
 
 const colors = [
@@ -15,14 +16,14 @@ export default function ThemeScreen() {
   const {
     theme,
     applyTheme,
-    resetTheme,
   } = useDayflowStore();
+  const [draftTheme, setDraftTheme] = useState(theme);
 
   return (
     <div className="flex-1 overflow-y-auto no-scrollbar relative flex flex-col px-5 pt-2 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between mb-4">
         <button
-          onClick={() => navigate('/profile')}
+          onClick={() => navigate('/settings')}
           className="p-1.5 -ml-1.5 rounded-xl text-ink-900 hover:bg-brand-100/60 transition-colors"
           aria-label="Back"
         >
@@ -38,9 +39,9 @@ export default function ThemeScreen() {
         <div className="flex gap-3">
           <button
             key="light"
-            onClick={() => applyTheme('light')}
+            onClick={() => setDraftTheme((current) => ({ ...current, mode: 'light' }))}
             className={`flex-1 rounded-xl py-2.5 text-sm font-medium transition-colors ${
-              theme.mode === 'light'
+              draftTheme.mode === 'light'
                 ? 'bg-brand-600 text-white'
                 : 'bg-[#F4F1FE] text-ink-900 hover:bg-brand-50/80'
             }`}
@@ -49,9 +50,9 @@ export default function ThemeScreen() {
           </button>
           <button
             key="dark"
-            onClick={() => applyTheme('dark')}
+            onClick={() => setDraftTheme((current) => ({ ...current, mode: 'dark' }))}
             className={`flex-1 rounded-xl py-2.5 text-sm font-medium transition-colors ${
-              theme.mode === 'dark'
+              draftTheme.mode === 'dark'
                 ? 'bg-brand-600 text-white'
                 : 'bg-[#F4F1FE] text-ink-900 hover:bg-brand-50/80'
             }`}
@@ -68,9 +69,9 @@ export default function ThemeScreen() {
           {colors.map((c) => (
             <button
               key={c.value}
-              onClick={() => applyTheme(theme.mode, c.value)}
+              onClick={() => setDraftTheme((current) => ({ ...current, primaryColor: c.value }))}
               className={`rounded-full w-10 h-10 border-2 transition-all ${
-                theme.primaryColor === c.value
+                draftTheme.primaryColor === c.value
                   ? 'border-white ring-2 ring-brand-600 scale-110'
                   : 'border-transparent'
               }`}
@@ -87,9 +88,9 @@ export default function ThemeScreen() {
           {fonts.map((f) => (
             <button
               key={f}
-              onClick={() => applyTheme(theme.mode, theme.primaryColor, f)}
+              onClick={() => setDraftTheme((current) => ({ ...current, fontFamily: f }))}
               className={`rounded-lg text-sm font-medium transition-all ${
-                theme.fontFamily === f
+                draftTheme.fontFamily === f
                   ? 'bg-brand-600 text-white border-white ring-1'
                   : 'text-ink-900 hover:bg-brand-50/60 border-transparent'
               } border-[1px]`}
@@ -105,23 +106,36 @@ export default function ThemeScreen() {
       <div className="mt-auto">
         <div className="bg-[#F4F1FE] rounded-xl p-4 mb-6 border border-[#EAE4FC]">
           <p className="text-xs text-ink-500 mb-2">Live Preview</p>
-          <div className="bg-white p-3 rounded-lg">
+          <div
+            className="p-3 rounded-lg"
+            style={{
+              backgroundColor: draftTheme.mode === 'dark' ? '#1D1A29' : '#FFFFFF',
+              color: draftTheme.mode === 'dark' ? '#F4F1FE' : '#191627',
+              fontFamily: draftTheme.fontFamily === 'System Font' ? 'system-ui' : draftTheme.fontFamily,
+            }}
+          >
             <p className="text-sm font-medium mb-1">Sample text</p>
+            <span
+              className="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+              style={{ backgroundColor: draftTheme.primaryColor }}
+            >
+              Accent preview
+            </span>
             <p className="text-[11px] text-ink-400">₱0.00 · Today</p>
           </div>
         </div>
         <div className="flex gap-3">
           <button
-            onClick={() => navigate('/profile')}
+            onClick={() => {
+              applyTheme(draftTheme.mode, draftTheme.primaryColor, draftTheme.fontFamily);
+              navigate('/settings');
+            }}
             className="flex-1 rounded-xl py-3 bg-brand-600 text-white font-bold transition-colors active:scale-[0.985]"
           >
             Apply
           </button>
           <button
-            onClick={() => {
-              resetTheme();
-              navigate('/profile');
-            }}
+            onClick={() => navigate('/settings')}
             className="flex-1 rounded-xl py-3 bg-gray-200 text-ink-900 font-bold transition-colors active:scale-[0.985]"
           >
             Cancel
