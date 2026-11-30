@@ -54,7 +54,7 @@
 - **Scope:** One-time activities only for M3B.
 - **No RRULE implementation.**
 - **No `recurrence_rule` database column.**
-- **No recurrence selector in UI.**
+- **No recurrence selector for one-time schedule activities.**
 - **Affected Table:** `schedule_activities` — schema remains one-time-only.
 - **Rationale:** Keeps initial implementation simple; recurrence can be added in future milestone.
 
@@ -75,22 +75,30 @@
 - **No account-based synchronization.**
 - **No conflict-resolution mechanism.**
 - **Timestamps:** `created_at` and `updated_at` columns present on all tables for local record tracking, but no sync infrastructure.
-- **Affected Tables:** All 5 main tables (`expenses`, `savings_goals`, `tasks`, `schedule_activities`, `application_preferences`).
+- **Affected Tables:** All feature tables, including `class_schedule`, plus `application_preferences`.
 - **Rationale:** Per M3A.7 approval, Dayflow is single-device only.
+
+---
+
+## Decision 8 — Weekly Class Timetable (APPROVED)
+- **Implementation:** Weekly repeating classes use a separate `class_schedule` table.
+- **Fields:** Class title, weekday (Sunday = 0 through Saturday = 6), start time, end time, and optional room.
+- **Scope:** These rows repeat weekly and remain separate from one-time `schedule_activities` records.
 
 ---
 
 ## Entity-Relationship Summary
 
-### Tables (5 main + 1 auxiliary)
+### Tables (6 feature tables + 1 auxiliary)
 
 | Table | Primary Key | Key Columns | Constraints |
 |-------|-------------|-------------|-------------|
 | `expenses` | `id` INTEGER AUTOINCREMENT | `title TEXT NOT NULL`, `amount INTEGER NOT NULL`, `category TEXT NOT NULL`, `date TEXT NOT NULL`, `created_at TEXT`, `updated_at TEXT` | CHECK(`amount` > 0), category IN ('Food & Drinks', 'Transport', 'Others') |
 | `savings_goals` | `id` INTEGER AUTOINCREMENT | `name TEXT NOT NULL`, `target_amount INTEGER NOT NULL`, `current_amount INTEGER DEFAULT 0`, `target_date TEXT` | CHECK(`target_amount` > 0), CHECK(`current_amount` >= 0) |
 | `tasks` | `id` INTEGER AUTOINCREMENT | `title TEXT NOT NULL`, `description TEXT`, `due_date TEXT`, `priority TEXT DEFAULT 'Medium'`, `completed BOOLEAN DEFAULT 0`, `created_at TEXT`, `updated_at TEXT` | CHECK(`priority` IN ('High', 'Medium', 'Low')), CHECK(`completed` IN (0, 1)) |
-| `schedule_activities` | `id` INTEGER AUTOINCREMENT | `title TEXT NOT NULL`, `start_time TEXT`, `end_time TEXT`, `date TEXT`, `created_at TEXT`, `updated_at TEXT` | No recurrence support (M3B scope) |
-| `application_preferences` | `key` TEXT PRIMARY KEY | `value TEXT NOT NULL`, `updated_at TEXT` | Key IN ('theme_color', 'font_family', 'notifications_enabled', 'app_version') |
+| `schedule_activities` | `id` INTEGER AUTOINCREMENT | `title TEXT NOT NULL`, `start_time TEXT`, `end_time TEXT`, `date TEXT`, `created_at TEXT`, `updated_at TEXT` | One-time scheduled activities |
+| `class_schedule` | `id` INTEGER AUTOINCREMENT | `title TEXT NOT NULL`, `day_of_week INTEGER NOT NULL`, `start_time TEXT NOT NULL`, `end_time TEXT NOT NULL`, `room TEXT` | Weekly repeating classes; weekday is 0–6 |
+| `application_preferences` | `key` TEXT PRIMARY KEY | `value TEXT NOT NULL`, `updated_at TEXT` | Keys include theme, profile name, and app preferences |
 | `activity_log` | `id` INTEGER AUTOINCREMENT | `type TEXT NOT NULL`, `title TEXT NOT NULL`, `timestamp TEXT NOT NULL`, `related_id INTEGER`, `activity_date TEXT` | Index on `timestamp`, Index on `activity_date` |
 
 ### Relationships
@@ -108,9 +116,10 @@
 3. `tasks` INDEX(`completed`, `due_date`) — task filtering queries
 4. `tasks` INDEX(`priority`) — priority sorting queries
 5. `schedule_activities` INDEX(`date`) — calendar queries
-6. `application_preferences` PRIMARY KEY(`key`) — lookup by key
-7. `activity_log` INDEX(`timestamp DESC`) — recent activity queries
-8. `activity_log` INDEX(`activity_date`) — retention/organization queries
+6. `class_schedule` INDEX(`day_of_week`, `start_time`) — weekly timetable queries
+7. `application_preferences` PRIMARY KEY(`key`) — lookup by key
+8. `activity_log` INDEX(`timestamp DESC`) — recent activity queries
+9. `activity_log` INDEX(`activity_date`) — retention/organization queries
 
 ---
 
