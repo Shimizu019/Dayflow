@@ -42,8 +42,19 @@ export interface ScheduleActivity {
   updated_at: string;
 }
 
+export interface ClassSchedule {
+  id: number;
+  title: string;
+  day_of_week: number; // Sunday = 0 through Saturday = 6
+  start_time: string; // HH:MM
+  end_time: string; // HH:MM
+  room?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ApplicationPreference {
-  key: "theme_color" | "font_family" | "notifications_enabled" | "app_version";
+  key: "theme_mode" | "theme_color" | "font_family" | "profile_name" | "notifications_enabled" | "app_version";
   value: string;
   updated_at: string;
 }
