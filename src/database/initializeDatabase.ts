@@ -1,7 +1,7 @@
 import { CapacitorSQLite } from "@capacitor-community/sqlite";
 import { transaction } from "./connection";
 
-const DATABASE_VERSION = 5;
+const DATABASE_VERSION = 6;
 const DB_NAME = "dayflow_db";
 
 const MIGRATION_SCHEMA = {
@@ -85,6 +85,41 @@ const MIGRATION_SCHEMA = {
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       )
     `,
+    timetable_scans: `
+      CREATE TABLE IF NOT EXISTS timetable_scans (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        source_image_id INTEGER,
+        status TEXT NOT NULL CHECK (status IN ('scanning', 'completed', 'failed', 'cancelled')),
+        recognized_text TEXT,
+        raw_blocks_json TEXT,
+        error_message TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        completed_at TEXT,
+        FOREIGN KEY (source_image_id) REFERENCES timetable_images(id) ON DELETE SET NULL
+      )
+    `,
+    timetable_scan_entries: `
+      CREATE TABLE IF NOT EXISTS timetable_scan_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        scan_id INTEGER NOT NULL,
+        subject_title TEXT,
+        day_of_week INTEGER CHECK (day_of_week BETWEEN 0 AND 6),
+        start_time TEXT,
+        end_time TEXT,
+        location TEXT,
+        original_text TEXT NOT NULL,
+        confidence REAL,
+        bounding_box TEXT,
+        needs_review INTEGER NOT NULL DEFAULT 1 CHECK (needs_review IN (0, 1)),
+        user_edited INTEGER NOT NULL DEFAULT 0 CHECK (user_edited IN (0, 1)),
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (scan_id) REFERENCES timetable_scans(id) ON DELETE CASCADE
+      )
+    `,
+    timetable_scan_entries_index: `
+      CREATE INDEX IF NOT EXISTS idx_timetable_scan_entries_scan_day
+      ON timetable_scan_entries(scan_id, day_of_week, start_time)
+    `,
     application_preferences: `
       CREATE TABLE IF NOT EXISTS application_preferences (
         key TEXT PRIMARY KEY,
@@ -157,6 +192,14 @@ async function runMigrations(fromVersion: number): Promise<void> {
   if (fromVersion < 5) {
     await transaction([
       { query: MIGRATION_SCHEMA.tables.timetable_images, params: [] },
+    ]);
+  }
+
+  if (fromVersion < 6) {
+    await transaction([
+      { query: MIGRATION_SCHEMA.tables.timetable_scans, params: [] },
+      { query: MIGRATION_SCHEMA.tables.timetable_scan_entries, params: [] },
+      { query: MIGRATION_SCHEMA.tables.timetable_scan_entries_index, params: [] },
     ]);
   }
 
