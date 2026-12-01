@@ -284,6 +284,15 @@ html.dark #root main [class*="text-ink-400"] {
   flex-direction: column;
 }
 
+.app-viewport-height {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.screen-content-natural > * {
+  flex: 0 0 auto;
+}
+
 /* Prevent iOS text size adjustments */
 html,
 body {
