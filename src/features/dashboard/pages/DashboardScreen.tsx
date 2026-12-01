@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom';
-import appLogo from '../../../assets/logo/appLogo.jpg';
 import { useDayflowStore, type ActivityType } from '@/store/useDayflowStore';
 import { formatPesoFromCentavos } from '@/utils/format';
 
@@ -23,30 +22,14 @@ export default function DashboardScreen() {
   const pendingTasks = Math.max(0, tasks.length - completedTasks);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative flex flex-col px-4 pt-2 pb-[calc(112px+env(safe-area-inset-bottom))]">
-      <header className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3">
-          <img
-            src={appLogo}
-            alt="Dayflow logo"
-            className="block w-[44px] h-[44px] shrink-0 rounded-lg object-cover"
-          />
-          <div className="flex flex-col leading-none">
-            <h2 className="text-[17px] font-bold text-ink-900">Dayflow</h2>
-            <p className="text-[9px] text-ink-500 mt-0.5">Plan · Track · Achieve</p>
-          </div>
-        </div>
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#E7F8EE] px-2.5 py-1 text-[10px] font-bold text-[#16864B]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#18A058]" /> Offline
-        </div>
-      </header>
+    <div className="screen-content-natural relative flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-5 pb-[calc(112px+env(safe-area-inset-bottom))] no-scrollbar">
 
       <section className="mb-3">
         <h1 className="text-[22px] font-extrabold leading-tight text-ink-900">{DEFAULT_GREETING}</h1>
         <p className="text-[12px] text-ink-500 mt-1 font-medium">Here is your daily snapshot across finances and tasks.</p>
       </section>
 
-      <section className="hero-purple-card rounded-[22px] px-4 py-4 text-white shadow-hero mb-4 relative min-h-[174px]">
+      <section className="hero-purple-card relative mb-4 rounded-[22px] px-4 py-4 text-white shadow-hero">
         <div className="absolute -right-3 -top-7 w-28 h-28 rounded-full border border-white/10 pointer-events-none" />
         <div className="absolute -right-1 -top-1 w-20 h-20 rounded-full border border-white/10 pointer-events-none" />
         <div className="relative z-[1] flex items-start justify-between">
