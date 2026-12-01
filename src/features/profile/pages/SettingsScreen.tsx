@@ -81,7 +81,7 @@ export default function SettingsScreen() {
       </section>
 
       <div className="rounded-[18px] border border-[#ECE8FA] bg-white/70 px-4 py-3 text-center">
-        <p className="text-[11px] font-semibold text-ink-700">Dayflow v1.0.2</p>
+        <p className="text-[11px] font-semibold text-ink-700">Dayflow v1.0.6</p>
         <p className="mt-1 text-[10px] text-ink-500">Offline personal planning on one device</p>
       </div>
     </div>
