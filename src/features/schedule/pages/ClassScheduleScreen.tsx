@@ -90,13 +90,7 @@ export default function ClassScheduleScreen() {
           <ChevronLeft className="h-5 w-5" />
         </button>
         <h1 className="text-[17px] font-extrabold text-ink-900 text-center">Class Timetable</h1>
-        <button
-          onClick={openNewClass}
-          className="w-10 h-10 -mr-1 rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition-colors flex items-center justify-center"
-          aria-label="Add class"
-        >
-          <Plus className="h-5 w-5" />
-        </button>
+        <span aria-hidden="true" />
       </header>
 
       <div className="mb-5 flex items-center gap-2 text-[11px] font-semibold text-ink-500">
