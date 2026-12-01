@@ -1,7 +1,7 @@
 import { CapacitorSQLite } from "@capacitor-community/sqlite";
 import { transaction } from "./connection";
 
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 const DB_NAME = "dayflow_db";
 
 const MIGRATION_SCHEMA = {
@@ -71,6 +71,20 @@ const MIGRATION_SCHEMA = {
       CREATE INDEX IF NOT EXISTS idx_class_schedule_day_time
       ON class_schedule(day_of_week, start_time)
     `,
+    timetable_images: `
+      CREATE TABLE IF NOT EXISTS timetable_images (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        display_name TEXT NOT NULL,
+        relative_path TEXT NOT NULL UNIQUE,
+        mime_type TEXT NOT NULL,
+        image_width INTEGER NOT NULL CHECK (image_width > 0),
+        image_height INTEGER NOT NULL CHECK (image_height > 0),
+        file_size INTEGER NOT NULL CHECK (file_size > 0),
+        file_checksum TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )
+    `,
     application_preferences: `
       CREATE TABLE IF NOT EXISTS application_preferences (
         key TEXT PRIMARY KEY,
@@ -137,6 +151,12 @@ async function runMigrations(fromVersion: number): Promise<void> {
     await transaction([
       { query: MIGRATION_SCHEMA.tables.class_schedule, params: [] },
       { query: MIGRATION_SCHEMA.tables.class_schedule_index, params: [] },
+    ]);
+  }
+
+  if (fromVersion < 5) {
+    await transaction([
+      { query: MIGRATION_SCHEMA.tables.timetable_images, params: [] },
     ]);
   }
 
