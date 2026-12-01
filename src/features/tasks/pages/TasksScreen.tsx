@@ -33,6 +33,7 @@ export default function TasksScreen() {
     toggleTask,
     deleteTask,
     updateTask,
+    openModal,
   } = useDayflowStore();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -75,7 +76,7 @@ export default function TasksScreen() {
   const tabs: TaskFilter[] = ['All', 'Pending', 'Completed'];
 
   return (
-    <div className="flex-1 overflow-y-auto no-scrollbar relative flex flex-col px-5 pt-2 pb-[calc(96px+env(safe-area-inset-bottom))]">
+    <div className="flex-1 overflow-y-auto no-scrollbar relative flex flex-col px-5 pt-[calc(env(safe-area-inset-top)_+_56px)] pb-[calc(96px+env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <input
@@ -156,7 +157,28 @@ export default function TasksScreen() {
       </div>
 
       <div className="space-y-3">
-        {sortedTasks.map((task) => {
+        {sortedTasks.length === 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setTaskFilter('All');
+              openModal('task');
+            }}
+            className="mt-4 flex w-full flex-col items-center justify-center rounded-[20px] border border-[#ECE8FA] bg-white px-6 py-6 text-center shadow-card transition-colors hover:border-brand-200"
+          >
+            <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#ECE8FA] text-[#A78BFA]">
+              <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 7v5l3 3" />
+              </svg>
+            </span>
+            <span className="text-[15px] font-bold text-ink-900">{tasks.length === 0 ? 'No tasks yet' : 'No matching tasks'}</span>
+            <span className="mt-1 text-[13px] text-ink-500">
+              {tasks.length === 0 ? 'Tap the center + button to add your first task.' : 'Try changing your search or filter, or tap to add a task.'}
+            </span>
+          </button>
+        ) : sortedTasks.map((task) => {
           const isEditing = editingTask?.id === task.id;
           return (
             <div
