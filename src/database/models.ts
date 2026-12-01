@@ -66,6 +66,35 @@ export interface TimetableImage {
   updated_at: string;
 }
 
+export type TimetableScanStatus = "scanning" | "completed" | "failed" | "cancelled";
+
+export interface TimetableScan {
+  id: number;
+  source_image_id: number | null;
+  status: TimetableScanStatus;
+  recognized_text: string | null;
+  raw_blocks_json: string | null;
+  error_message: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface TimetableScanEntry {
+  id: number;
+  scan_id: number;
+  subject_title: string | null;
+  day_of_week: number | null;
+  start_time: string | null;
+  end_time: string | null;
+  location: string | null;
+  original_text: string;
+  confidence: number | null;
+  bounding_box: string | null;
+  needs_review: boolean;
+  user_edited: boolean;
+  created_at: string;
+}
+
 export interface ApplicationPreference {
   key: "theme_mode" | "theme_color" | "font_family" | "profile_name" | "notifications_enabled" | "app_version";
   value: string;
