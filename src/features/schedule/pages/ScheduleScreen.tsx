@@ -113,7 +113,7 @@ export default function ScheduleScreen() {
   const headerDate = formatHeaderDate(selectedDate);
 
   return (
-    <div className="flex-1 overflow-y-auto no-scrollbar relative flex flex-col px-5 pt-[env(safe-area-inset-top)] pb-[calc(96px+env(safe-area-inset-bottom))]">
+    <div className="flex-1 overflow-y-auto no-scrollbar relative flex flex-col px-5 pt-[calc(env(safe-area-inset-top)_+_32px)] pb-[calc(96px+env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-[#ECE7FD] text-[#6D42EF] dark:text-[#7E57F5] flex items-center justify-center">
