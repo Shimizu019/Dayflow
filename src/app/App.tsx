@@ -1,8 +1,12 @@
 ﻿import { RouterProvider } from 'react-router-dom';
 import { useEffect } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { useDayflowStore } from '@/store/useDayflowStore';
 import CenteredModal from '@/components/modals/CenteredModal';
 import router from './router';
+import { setRestoredCameraResult } from '@/features/schedule/services/cameraRecovery';
+import { cleanupOrphanedTimetableImages } from '@/features/schedule/services/timetableImageStorage';
 
 const brandPalettes: Record<string, Record<string, string>> = {
   '#6D42EF': {
@@ -62,10 +66,42 @@ const App: React.FC = () => {
   }, [theme.mode, theme.primaryColor, theme.fontFamily]);
 
   useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let active = true;
+    const listener = CapacitorApp.addListener('appRestoredResult', (event) => {
+      if (event.pluginId !== 'Camera' || !['takePhoto', 'getPhoto'].includes(event.methodName)) return;
+      if (!event.success) {
+        useDayflowStore.getState().showToast('Camera selection did not finish. Please try again.');
+        return;
+      }
+      const result = event.data as import('@capacitor/camera').MediaResult | undefined;
+      if (!result?.uri) {
+        useDayflowStore.getState().showToast('The camera result could not be recovered. Please take the picture again.');
+        return;
+      }
+      let replaceId: number | undefined;
+      try {
+        const intent = localStorage.getItem('dayflow-picture-camera-intent');
+        if (intent) replaceId = JSON.parse(intent).replaceId;
+      } catch { /* ignore stale camera intent */ }
+      localStorage.removeItem('dayflow-picture-camera-intent');
+      setRestoredCameraResult(result, replaceId);
+      void router.navigate('/schedule/pictures/add', { state: { replaceId } });
+    });
+    return () => {
+      active = false;
+      void listener.then((handle) => { if (!active) void handle.remove(); });
+    };
+  }, []);
+
+  useEffect(() => {
     let mounted = true;
     const initDb = async () => {
       try {
         await loadFromDatabase();
+        if (Capacitor.isNativePlatform()) {
+          await cleanupOrphanedTimetableImages().catch((error) => console.warn('Timetable picture cleanup deferred', error));
+        }
       } catch (error) {
         console.error('Initialization failed:', error);
         showToast('Database initialization failed. Please restart the application.');
