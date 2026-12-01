@@ -53,6 +53,19 @@ export interface ClassSchedule {
   updated_at: string;
 }
 
+export interface TimetableImage {
+  id: number;
+  display_name: string;
+  relative_path: string;
+  mime_type: string;
+  image_width: number;
+  image_height: number;
+  file_size: number;
+  file_checksum: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ApplicationPreference {
   key: "theme_mode" | "theme_color" | "font_family" | "profile_name" | "notifications_enabled" | "app_version";
   value: string;
