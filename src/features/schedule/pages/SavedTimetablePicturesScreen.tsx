@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, FileImage, ImagePlus, Images, LoaderCircle, Plus, Replace, ScanLine, Trash2 } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, FileImage, ImagePlus, Images, LoaderCircle, Replace, ScanLine, Trash2 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import type { TimetableImage } from '@/database/models';
 import { deleteTimetablePicture, getPrivateImageUri } from '../services/timetableImageStorage';
@@ -93,7 +93,6 @@ export default function SavedTimetablePicturesScreen() {
       <header className="flex items-center gap-3 py-3">
         <button onClick={() => navigate('/schedule')} className="rounded-xl p-2 text-ink-800 dark:text-[#F4F1FE]" aria-label="Back to schedule"><ChevronLeft /></button>
         <h1 className="flex-1 text-[18px] font-extrabold text-ink-900 dark:text-[#F4F1FE]">Timetable Pictures</h1>
-        <button onClick={() => navigate('/schedule/pictures/add')} aria-label="Add timetable picture" className="flex h-10 w-10 items-center justify-center rounded-full bg-[#6D42EF] text-white shadow-md"><Plus /></button>
       </header>
       <p className="mb-4 text-[12px] leading-5 text-ink-500 dark:text-[#B7B1C9]">Your original timetable pictures, kept as private visual references.</p>
       <button onClick={() => navigate('/schedule/pictures/scan')} className="mb-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-[#B7A2F6] bg-white py-3 text-[12px] font-bold text-[#6D42EF] dark:bg-[#1D1A29] dark:text-[#C7B7FF]"><ScanLine className="h-4 w-4" /> Scan a saved timetable picture</button>
