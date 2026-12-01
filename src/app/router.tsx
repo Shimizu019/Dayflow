@@ -13,6 +13,9 @@ import SavedTimetablePicturesScreen from '@/features/schedule/pages/SavedTimetab
 import AddTimetablePictureScreen from '@/features/schedule/pages/AddTimetablePictureScreen';
 import TimetablePicturePreviewScreen from '@/features/schedule/pages/TimetablePicturePreviewScreen';
 import FullTimetablePictureScreen from '@/features/schedule/pages/FullTimetablePictureScreen';
+import SelectTimetableScanPictureScreen from '@/features/schedule/pages/SelectTimetableScanPictureScreen';
+import TimetableScanningScreen from '@/features/schedule/pages/TimetableScanningScreen';
+import TimetableScanReviewScreen from '@/features/schedule/pages/TimetableScanReviewScreen';
 
 const router = createBrowserRouter([
   {
@@ -29,6 +32,9 @@ const router = createBrowserRouter([
       { path: 'schedule/pictures/add', element: <AddTimetablePictureScreen /> },
       { path: 'schedule/pictures/preview', element: <TimetablePicturePreviewScreen /> },
       { path: 'schedule/pictures/:id', element: <FullTimetablePictureScreen /> },
+      { path: 'schedule/pictures/scan', element: <SelectTimetableScanPictureScreen /> },
+      { path: 'schedule/scanning/:imageId', element: <TimetableScanningScreen /> },
+      { path: 'schedule/scans/:scanId', element: <TimetableScanReviewScreen /> },
       { path: 'profile', element: <ProfileScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
       { path: 'theme', element: <ThemeScreen /> },
