@@ -20,6 +20,8 @@ import {
 } from '@/database/repositories/classScheduleRepository';
 import { getRecentActivities, recordActivity } from '@/database/repositories/activityLogRepository';
 import { getPreference, savePreference } from '@/database/repositories/preferenceRepository';
+import { getTimetableImages } from '@/database/repositories/timetableImageRepository';
+import type { TimetableImage } from '@/database/models';
 
 export type Tab = 'home' | 'wallet' | 'savings' | 'tasks' | 'schedule' | 'profile';
 export type TaskFilter = 'All' | 'Pending' | 'Completed';
@@ -109,6 +111,7 @@ interface DayflowState {
   tasks: TaskItem[];
   scheduleEvents: ScheduleEvent[];
   classSchedule: ClassScheduleItem[];
+  timetableImages: TimetableImage[];
   activityLog: ActivityLogEntry[];
   theme: ThemePrefs;
   profileName: string;
@@ -167,6 +170,7 @@ interface DayflowState {
   toastVisible: boolean;
 
   loadFromDatabase: (force?: boolean) => Promise<void>;
+  refreshTimetableImages: () => Promise<TimetableImage[]>;
 }
 
 let isDbReady = false;
@@ -186,6 +190,7 @@ export const useDayflowStore = create<DayflowState>()(persist((set, get) => ({
   tasks: [],
   scheduleEvents: [],
   classSchedule: [],
+  timetableImages: [],
   activityLog: [],
   theme: { mode: 'light', primaryColor: '#6D42EF', fontFamily: 'Plus Jakarta Sans' },
   profileName: 'Benju Guzman',
@@ -331,6 +336,12 @@ export const useDayflowStore = create<DayflowState>()(persist((set, get) => ({
     })();
 
     return dbLoadPromise;
+  },
+
+  refreshTimetableImages: async () => {
+    const timetableImages = await getTimetableImages();
+    set({ timetableImages });
+    return timetableImages;
   },
 
   // Expenses
