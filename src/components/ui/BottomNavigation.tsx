@@ -52,6 +52,25 @@ const tabLabels: Record<Tab, string> = {
 export function BottomNavigation({ onTabChange, onAddNew }: BottomNavigationProps) {
   const location = useLocation();
 
+  const handleTabClick = (tab: Tab, button: HTMLButtonElement) => {
+    const icon = button.querySelector('svg');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (icon && !prefersReducedMotion) {
+      icon.animate(
+        [
+          { transform: 'translateY(0) scale(1)' },
+          { transform: 'translateY(2px) scale(0.84)', offset: 0.25 },
+          { transform: 'translateY(-3px) scale(1.14)', offset: 0.65 },
+          { transform: 'translateY(0) scale(1)' },
+        ],
+        { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+    }
+
+    onTabChange(tab);
+  };
+
   // Determine which bottom-nav icon is active based on route.
   // Sub-modules (/savings, /tasks) do not highlight Home.
   const activeBottomTab: Tab | null =
@@ -95,8 +114,8 @@ export function BottomNavigation({ onTabChange, onAddNew }: BottomNavigationProp
       <div className="pointer-events-auto absolute bottom-[env(safe-area-inset-bottom)] left-0 right-0 z-[60] h-[88px] flex items-center justify-between px-7">
         <div className="flex items-center gap-2.5 min-w-[44px]">
           <button
-            onClick={() => onTabChange('home')}
-            className={`p-2.5 rounded-xl transition-colors ${
+            onClick={(event) => handleTabClick('home', event.currentTarget)}
+            className={`p-2.5 rounded-xl transition-all duration-150 ease-out active:scale-90 active:-translate-y-0.5 ${
               activeBottomTab === 'home' ? 'text-brand-600' : 'text-[#827C99] hover:text-brand-600'
             }`}
             aria-label={tabLabels.home}
@@ -105,8 +124,8 @@ export function BottomNavigation({ onTabChange, onAddNew }: BottomNavigationProp
             {tabIcons.home}
           </button>
           <button
-            onClick={() => onTabChange('wallet')}
-            className={`p-2.5 rounded-xl transition-colors ${
+            onClick={(event) => handleTabClick('wallet', event.currentTarget)}
+            className={`p-2.5 rounded-xl transition-all duration-150 ease-out active:scale-90 active:-translate-y-0.5 ${
               activeBottomTab === 'wallet' ? 'text-brand-600' : 'text-[#827C99] hover:text-brand-600'
             }`}
             aria-label={tabLabels.wallet}
@@ -117,8 +136,8 @@ export function BottomNavigation({ onTabChange, onAddNew }: BottomNavigationProp
         </div>
         <div className="flex items-center gap-2.5 min-w-[44px]">
           <button
-            onClick={() => onTabChange('schedule')}
-            className={`p-2.5 rounded-xl transition-colors ${
+            onClick={(event) => handleTabClick('schedule', event.currentTarget)}
+            className={`p-2.5 rounded-xl transition-all duration-150 ease-out active:scale-90 active:-translate-y-0.5 ${
               activeBottomTab === 'schedule' ? 'text-brand-600' : 'text-[#827C99] hover:text-brand-600'
             }`}
             aria-label={tabLabels.schedule}
@@ -127,8 +146,8 @@ export function BottomNavigation({ onTabChange, onAddNew }: BottomNavigationProp
             {tabIcons.schedule}
           </button>
           <button
-            onClick={() => onTabChange('profile')}
-            className={`p-2.5 rounded-xl transition-colors ${
+            onClick={(event) => handleTabClick('profile', event.currentTarget)}
+            className={`p-2.5 rounded-xl transition-all duration-150 ease-out active:scale-90 active:-translate-y-0.5 ${
               activeBottomTab === 'profile' ? 'text-brand-600' : 'text-[#827C99] hover:text-brand-600'
             }`}
             aria-label={tabLabels.profile}
