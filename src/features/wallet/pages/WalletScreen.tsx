@@ -69,7 +69,7 @@ export default function WalletScreen() {
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative flex flex-col px-3 pt-2 pb-[calc(112px+env(safe-area-inset-bottom))]">
+    <div className="screen-content-natural relative flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-5 pb-[calc(112px+env(safe-area-inset-bottom))] no-scrollbar">
       <header className="mb-4 min-h-[40px] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <div className="flex min-w-0 items-center">
           <button onClick={() => navigate('/')} className="-ml-0.5 flex h-10 w-7 shrink-0 items-center justify-center rounded-xl text-ink-900 hover:bg-brand-100/60" aria-label="Back home">
