@@ -9,7 +9,7 @@ export default function SettingsScreen() {
   const profileName = useDayflowStore((state) => state.profileName);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative flex flex-col bg-[#F8F7FC] px-5 pt-3 pb-[calc(112px+env(safe-area-inset-bottom))]">
+    <div className="screen-content-natural relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#F8F7FC] px-5 pt-5 pb-[calc(112px+env(safe-area-inset-bottom))] no-scrollbar">
       <header className="mb-5">
         <h1 className="text-[20px] font-extrabold text-ink-900">Settings</h1>
         <p className="mt-1 text-[11px] text-ink-500">Personalize Dayflow on this device</p>
@@ -80,7 +80,7 @@ export default function SettingsScreen() {
         </div>
       </section>
 
-      <div className="mt-auto rounded-[18px] border border-[#ECE8FA] bg-white/70 px-4 py-3 text-center">
+      <div className="rounded-[18px] border border-[#ECE8FA] bg-white/70 px-4 py-3 text-center">
         <p className="text-[11px] font-semibold text-ink-700">Dayflow v1.0.2</p>
         <p className="mt-1 text-[10px] text-ink-500">Offline personal planning on one device</p>
       </div>
