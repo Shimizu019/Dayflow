@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Clock } from 'lucide-react';
+import { Clock, Images, TableProperties } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useDayflowStore } from '@/store/useDayflowStore';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -18,6 +19,7 @@ function parseLocalDateKey(key: string): Date {
 }
 
 export default function ScheduleScreen() {
+  const navigate = useNavigate();
   const {
     scheduleEvents,
     deleteEvent,
@@ -156,6 +158,15 @@ export default function ScheduleScreen() {
             </button>
           )}
         </div>
+      </div>
+
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <button onClick={() => navigate('/schedule/classes')} className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] px-3 py-3 text-[11px] font-bold text-[var(--color-text-primary)]">
+          <TableProperties className="h-4 w-4 text-[#6D42EF]" /> Class Timetable
+        </button>
+        <button onClick={() => navigate('/schedule/pictures')} className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] px-3 py-3 text-[11px] font-bold text-[var(--color-text-primary)]">
+          <Images className="h-4 w-4 text-[#6D42EF]" /> Timetable Pictures
+        </button>
       </div>
 
       <div className="bg-[var(--color-surface-card)] rounded-[20px] border border-[var(--color-border-subtle)] p-3 mb-4">
