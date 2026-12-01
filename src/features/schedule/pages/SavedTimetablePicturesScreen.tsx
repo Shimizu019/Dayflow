@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, FileImage, ImagePlus, Images, LoaderCircle, Plus, Replace, Trash2 } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, FileImage, ImagePlus, Images, LoaderCircle, Plus, Replace, ScanLine, Trash2 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import type { TimetableImage } from '@/database/models';
 import { deleteTimetablePicture, getPrivateImageUri } from '../services/timetableImageStorage';
 import { useDayflowStore } from '@/store/useDayflowStore';
+import { getRecentTimetableScans, type RecentTimetableScan } from '@/database/repositories/timetableScanRepository';
 
 function formatBytes(bytes: number) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -52,19 +53,24 @@ export default function SavedTimetablePicturesScreen() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [recentScans, setRecentScans] = useState<RecentTimetableScan[]>([]);
+
 
   const refresh = useCallback(async () => {
     setLoading(true);
     setError('');
-    try { await refreshTimetableImages(); }
+    try {
+      const [, scans] = await Promise.all([refreshTimetableImages(), getRecentTimetableScans()]);
+      setRecentScans(scans);
+    }
     catch { setError('Saved pictures could not be loaded. Check your storage and try again.'); }
     finally { setLoading(false); }
   }, [refreshTimetableImages]);
 
   useEffect(() => {
     let active = true;
-    void refreshTimetableImages()
-      .then(() => { if (active) setError(''); })
+    void Promise.all([refreshTimetableImages(), getRecentTimetableScans()])
+      .then(([, scans]) => { if (active) { setRecentScans(scans); setError(''); } })
       .catch(() => { if (active) setError('Saved pictures could not be loaded. Check your storage and try again.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -90,6 +96,7 @@ export default function SavedTimetablePicturesScreen() {
         <button onClick={() => navigate('/schedule/pictures/add')} aria-label="Add timetable picture" className="flex h-10 w-10 items-center justify-center rounded-full bg-[#6D42EF] text-white shadow-md"><Plus /></button>
       </header>
       <p className="mb-4 text-[12px] leading-5 text-ink-500 dark:text-[#B7B1C9]">Your original timetable pictures, kept as private visual references.</p>
+      <button onClick={() => navigate('/schedule/pictures/scan')} className="mb-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-[#B7A2F6] bg-white py-3 text-[12px] font-bold text-[#6D42EF] dark:bg-[#1D1A29] dark:text-[#C7B7FF]"><ScanLine className="h-4 w-4" /> Scan a saved timetable picture</button>
       {error && <div role="alert" className="mb-4 rounded-2xl bg-[#FFF1F3] p-4 text-[12px] text-[#B4233C] dark:bg-[#351D27] dark:text-[#FFC2CE]">{error}<button onClick={() => void refresh()} className="ml-2 font-bold underline">Retry</button></div>}
       {loading ? <div className="flex justify-center py-12"><LoaderCircle className="animate-spin text-[#6D42EF]" /></div> : pictures.length === 0 ? (
         <div className="mt-10 rounded-[24px] bg-white px-6 py-9 text-center dark:bg-[#1D1A29]">
@@ -104,6 +111,7 @@ export default function SavedTimetablePicturesScreen() {
           {busyId === picture.id && <div className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-white/75 dark:bg-black/50"><LoaderCircle className="animate-spin text-[#6D42EF]" /></div>}
         </div>
       ))}</div>}
+      {recentScans.length > 0 && <section className="mt-6"><h2 className="mb-3 text-[14px] font-extrabold text-ink-900 dark:text-[#F4F1FE]">Recent scans</h2><div className="space-y-2">{recentScans.map((scan) => <button key={scan.id} onClick={() => navigate(`/schedule/scans/${scan.id}`)} className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left dark:bg-[#1D1A29]"><span className={`flex h-9 w-9 items-center justify-center rounded-xl ${scan.status === 'completed' ? 'bg-[#EAE4FC] text-[#6D42EF] dark:bg-[#292538] dark:text-[#C7B7FF]' : 'bg-[#FEF3C7] text-[#B7791F] dark:bg-[#3B2D18] dark:text-[#FCD98D]'}`}>{scan.status === 'completed' ? <ScanLine className="h-4 w-4" /> : <FileImage className="h-4 w-4" />}</span><span className="min-w-0 flex-1"><strong className="block truncate text-[11px] text-ink-900 dark:text-[#F4F1FE]">{scan.display_name ?? 'Saved picture removed'}</strong><small className="text-[10px] text-ink-500 dark:text-[#B7B1C9]">{scan.status === 'completed' ? `${scan.candidate_count} candidates · Review results` : scan.error_message ?? 'Scan needs attention'}</small></span><ChevronRight className="h-4 w-4 text-[#B7A2F6]" /></button>)}</div></section>}
       <div className="mt-5 rounded-2xl border border-[#DDD2FA] bg-[#F4F1FE] p-4 text-[11px] leading-5 text-ink-600 dark:border-[#39334D] dark:bg-[#211E2D] dark:text-[#CDC7DC]">Deleting or replacing a picture never removes class entries already in your schedule.</div>
     </div>
   );
